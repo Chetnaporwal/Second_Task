@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Professional To-Do List App</title>
+  <style>
+    /* Reset some default */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f2f5;
+      color: #3c3c3c;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      align-items: flex-start;
+    }
+
+    #app {
+      background: #fff;
+      margin: 40px 20px;
+      width: 480px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+      padding: 30px 40px 40px 40px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 24px;
+      font-weight: 700;
+      color: #222;
+    }
+
+    #new-task-form {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    #new-task-input {
+      flex-grow: 1;
+      font-size: 16px;
+      padding: 12px 16px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      transition: border-color 0.3s ease;
+    }
+
+    #new-task-input:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 6px rgba(0,123,255,0.3);
+    }
+
+    #add-task-btn {
+      padding: 12px 24px;
+      font-weight: 600;
+      border: none;
+      background-color: #007bff;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #add-task-btn:hover:not(:disabled) {
+      background-color: #0056b3;
+    }
+
+    #add-task-btn:disabled {
+      background-color: #a2c0ff;
+      cursor: not-allowed;
+    }
+
+    ul#task-list {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+      max-height: 400px;
+      overflow-y: auto;
+      border-top: 1px solid #eee;
+    }
+
+    ul#task-list li {
+      display: flex;
+      align-items: center;
+      padding: 12px 10px;
+      border-bottom: 1px solid #eee;
+      gap: 12px;
+      transition: background-color 0.2s ease;
+    }
+
+    ul#task-list li:hover {
+      background-color: #f9fafc;
+    }
+
+    /* Checkbox styles */
+    .task-checkbox {
+      cursor: pointer;
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Task label */
+    .task-label {
+      flex-grow: 1;
+      font-size: 16px;
+      cursor: pointer;
+      user-select: none;
+      word-break: break-word;
+      padding-right: 10px;
+    }
+
+    /* Completed task */
+    .completed .task-label {
+      text-decoration: line-through;
+      color: #999;
+      font-style: italic;
+    }
+
+    /* Edit input */
+    .task-edit-input {
+      flex-grow: 1;
+      font-size: 16px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #bbb;
+    }
+
+    /* Buttons container */
+    .task-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button.action-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #888;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background-color 0.3s ease;
+    }
+
+    button.action-btn:hover {
+      background-color: #f1f3f5;
+      color: #000;
+    }
+
+    button.action-btn:focus {
+      outline: 2px solid #007bff;
+    }
+
+    /* Remove button */
+    .remove-btn {
+      color: #dc3545;
+    }
+
+    .remove-btn:hover {
+      background-color: #f8d7da;
+      color: #b52a37;
+    }
+
+    #footer {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #555;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #clear-completed-btn {
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      background-color: #dc3545;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #clear-completed-btn:hover:not(:disabled) {
+      background-color: #b52a37;
+    }
+
+    #clear-completed-btn:disabled {
+      background-color: #ef959d;
+      cursor: not-allowed;
+    }
+
+  </style>
+</head>
+<body>
+  <div id="app" role="main" aria-label="To-Do List Application">
+    <h1>To-Do List</h1>
+
+    <form id="new-task-form" aria-label="Add new task form">
+      <input type="text" id="new-task-input" placeholder="Enter new task..." aria-required="true" aria-label="New task input" autocomplete="off" />
+      <button type="submit" id="add-task-btn" aria-label="Add new task button" disabled>Add</button>
+    </form>
+
+    <ul id="task-list" aria-live="polite" aria-relevant="additions removals" role="list">
+      <!-- Tasks will appear here -->
+    </ul>
+
+    <div id="footer">
+      <span id="task-count" aria-live="polite" aria-atomic="true">0 tasks total, 0 completed</span>
+      <button id="clear-completed-btn" aria-label="Clear completed tasks" disabled>Clear Completed</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // DOM elements
+      const taskInput = document.getElementById('new-task-input');
+      const addTaskBtn = document.getElementById('add-task-btn');
+      const taskList = document.getElementById('task-list');
+      const taskCount = document.getElementById('task-count');
+      const clearCompletedBtn = document.getElementById('clear-completed-btn');
+
+      // Key for localStorage
+      const STORAGE_KEY = 'professional-todo-tasks';
+
+      // State: Array of tasks
+      // Each task: { id: string, text: string, completed: boolean }
+      let tasks = [];
+
+      // Save tasks to localStorage
+      const saveTasks = () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      };
+
+      // Load tasks from localStorage
+      const loadTasks = () => {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (data) {
+          try {
+            tasks = JSON.parse(data);
+          } catch (e) {
+            tasks = [];
+            console.error('Error parsing localStorage data', e);
+          }
+        }
+      };
+
+      // Generate unique ID for task
+      const generateId = () =>
+        '_' + Math.random().toString(36).substr(2, 9);
+
+      // Update footer count and clear completed button state
+      const updateFooter = () => {
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        taskCount.textContent = `${total} task${total !== 1 ? 's' : ''} total, ${completed} completed`;
+        clearCompletedBtn.disabled = completed === 0;
+      };
+
+      // Render all tasks based on state
+      const renderTasks = () => {
+        taskList.innerHTML = '';
+        tasks.forEach(task => {
+          const li = document.createElement('li');
+          li.setAttribute('data-id', task.id);
+          li.className = task.completed ? 'completed' : '';
+          li.tabIndex = -1;
+
+          // Checkbox
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = task.completed;
+          checkbox.className = 'task-checkbox';
+          checkbox.setAttribute('aria-label', `Mark task "${task.text}" as completed`);
+          checkbox.tabIndex = 0;
+
+          // Label / text or editable input
+          const label = document.createElement('span');
+          label.textContent = task.text;
+          label.className = 'task-label';
+          label.tabIndex = 0;
+          label.setAttribute('role', 'textbox');
+          label.setAttribute('aria-readonly', 'true');
+
+          // Task Actions container
+          const actions = document.createElement('div');
+          actions.className = 'task-actions';
+
+          // Edit button
+          const editBtn = document.createElement('button');
+          editBtn.className = 'action-btn edit-btn';
+          editBtn.title = 'Edit task';
+          editBtn.setAttribute('aria-label', `Edit task: ${task.text}`);
+          editBtn.innerHTML = '✏️';
+
+          // Remove button
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'action-btn remove-btn';
+          removeBtn.title = 'Remove task';
+          removeBtn.setAttribute('aria-label', `Remove task: ${task.text}`);
+          removeBtn.innerHTML = '🗑️';
+
+          actions.appendChild(editBtn);
+          actions.appendChild(removeBtn);
+
+          // Append elements
+          li.appendChild(checkbox);
+          li.appendChild(label);
+          li.appendChild(actions);
+
+          taskList.appendChild(li);
+
+          // Handlers
+
+          // Toggle complete checkbox
+          checkbox.addEventListener('change', () => {
+            task.completed = checkbox.checked;
+            saveTasks();
+            renderTasks();
+            updateFooter();
+          });
+
+          // Remove task
+          removeBtn.addEventListener('click', () => {
+            if (confirm(`Are you sure you want to remove the task: "${task.text}"?`)) {
+              tasks = tasks.filter(t => t.id !== task.id);
+              saveTasks();
+              renderTasks();
+              updateFooter();
+            }
+          });
+
+          // Edit task
+          editBtn.addEventListener('click', () => {
+            startEditingTask(li, task);
+          });
+
+          // Support double-click on label for editing
+          label.addEventListener('dblclick', () => {
+            startEditingTask(li, task);
+          });
+
+          // Keyboard: Press Enter or Space on label toggles complete
+          label.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              checkbox.checked = !checkbox.checked;
+              checkbox.dispatchEvent(new Event('change'));
+            }
+          });
+        });
+      };
+
+      // Start editing a task inline
+      const startEditingTask = (li, task) => {
+        li.innerHTML = '';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.completed;
+        checkbox.className = 'task-checkbox';
+        checkbox.setAttribute('aria-label', `Mark task "${task.text}" as completed`);
+
+        const editInput = document.createElement('input');
+        editInput.type = 'text';
+        editInput.className = 'task-edit-input';
+        editInput.value = task.text;
+        editInput.setAttribute('aria-label', 'Edit task text');
+        editInput.setAttribute('maxlength', '100');
+        editInput.autofocus = true;
+
+        const actions = document.createElement('div');
+        actions.className = 'task-actions';
+
+        // Save button
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'action-btn';
+        saveBtn.title = 'Save task';
+        saveBtn.setAttribute('aria-label', 'Save task');
+        saveBtn.innerHTML = '💾';
+
+        // Cancel button
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'action-btn';
+        cancelBtn.title = 'Cancel editing';
+        cancelBtn.setAttribute('aria-label', 'Cancel editing');
+        cancelBtn.innerHTML = '❌';
+
+        actions.appendChild(saveBtn);
+        actions.appendChild(cancelBtn);
+
+        li.appendChild(checkbox);
+        li.appendChild(editInput);
+        li.appendChild(actions);
+
+        // Handlers
+        checkbox.addEventListener('change', () => {
+          task.completed = checkbox.checked;
+        });
+
+        const saveEdit = () => {
+          const trimmed = editInput.value.trim();
+          if (trimmed.length === 0) {
+            alert('Task cannot be empty.');
+            editInput.focus();
+            return;
+          }
+          task.text = trimmed;
+          task.completed = checkbox.checked;
+          saveTasks();
+          renderTasks();
+          updateFooter();
+        };
+
+        const cancelEdit = () => {
+          renderTasks();
+          updateFooter();
+        };
+
+        saveBtn.addEventListener('click', saveEdit);
+        cancelBtn.addEventListener('click', cancelEdit);
+
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            saveEdit();
+          } else if (e.key === 'Escape') {
+            cancelEdit();
+          }
+        });
+
+        editInput.focus();
+      };
+
+      // Add new task handler
+      const addNewTask = (text) => {
+        const trimmedText = text.trim();
+        if (trimmedText.length === 0) return;
+
+        tasks.push({ id: generateId(), text: trimmedText, completed: false });
+        saveTasks();
+        renderTasks();
+        updateFooter();
+      };
+
+      // Clear completed tasks handler
+      const clearCompletedTasks = () => {
+        if (confirm('Are you sure you want to clear all completed tasks?')) {
+          tasks = tasks.filter(t => !t.completed);
+          saveTasks();
+          renderTasks();
+          updateFooter();
+        }
+      };
+
+      // Input validation for enabling Add button
+      const validateInput = () => {
+        addTaskBtn.disabled = taskInput.value.trim().length === 0;
+      };
+
+      // Initial setup
+      const setup = () => {
+        loadTasks();
+        renderTasks();
+        updateFooter();
+
+        taskInput.addEventListener('input', validateInput);
+        validateInput();
+
+        addTaskBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          addNewTask(taskInput.value);
+          taskInput.value = '';
+          validateInput();
+          taskInput.focus();
+        });
+
+        // Allow adding task with Enter key on input
+        taskInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !addTaskBtn.disabled) {
+            e.preventDefault();
+            addTaskBtn.click();
+          }
+        });
+
+        clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+      };
+
+      setup();
+    })();
+  </script>
+</body>
+</html>
